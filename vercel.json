@@ -3,6 +3,10 @@
     {
       "source": "/api/:path*",
       "destination": "http://projectfinder.ap-south-2.elasticbeanstalk.com/api/:path*"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
     }
   ]
 }

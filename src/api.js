@@ -19,6 +19,22 @@ export function setAuth(tokenValue, userIdValue) {
   else delete api.defaults.headers.common.UserId;
 }
 
+export function restoreAuth() {
+  const savedToken = localStorage.getItem('pf_token');
+  const savedUserId = localStorage.getItem('pf_userId');
+  if (savedToken && savedUserId) {
+    setAuth(savedToken, savedUserId);
+    return true;
+  }
+  return false;
+}
+
+export function clearAuth() {
+  localStorage.removeItem('pf_token');
+  localStorage.removeItem('pf_userId');
+  setAuth(null, null);
+}
+
 function decodeJwt(tokenValue) {
   try {
     const payload = tokenValue.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
@@ -34,6 +50,8 @@ async function finishAuth(tokenValue) {
   const payload = decodeJwt(tokenValue);
   if (!payload?.userId) throw new Error('The server returned an invalid login token.');
   setAuth(tokenValue, payload.userId);
+  localStorage.setItem('pf_token', tokenValue);
+  localStorage.setItem('pf_userId', String(payload.userId));
   const { data: user } = await api.get('/auth/me');
   return { token: tokenValue, user };
 }
@@ -198,6 +216,10 @@ export async function adminProjects() {
 
 export async function adminRemoveProject(id) {
   await api.delete(`/admin/projects/${id}`);
+}
+
+export async function deleteProject(projectId) {
+  await api.delete(`/projects/${projectId}`);
 }
 
 export function errorMessage(error) {

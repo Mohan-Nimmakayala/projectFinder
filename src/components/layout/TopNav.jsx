@@ -57,8 +57,12 @@ export default function TopNav() {
         <NavItem to="/" icon={Search} label="Browse" end />
         {isAuthed && (
           <>
-            <NavItem to="/projects/new" icon={Plus} label="Post" />
-            <NavItem to="/work" icon={FolderKanban} label="My Work" />
+            {user?.role !== 'ADMIN' && (
+              <>
+                <NavItem to="/projects/new" icon={Plus} label="Post" />
+                <NavItem to="/work" icon={FolderKanban} label="My Work" />
+              </>
+            )}
             {user?.role === 'ADMIN' && <NavItem to="/admin" icon={ShieldCheck} label="Admin" />}
           </>
         )}

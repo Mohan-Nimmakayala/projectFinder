@@ -11,14 +11,14 @@ export default function AdminList({ title, items, value, setValue, onAdd, onTogg
       </form>
       <div className="admin-item-list">
         {items.map((item) => (
-          <div className={cx('admin-item', !item.active && 'inactive')} key={item.id}>
+          <div className={cx('admin-item', !item.isActive && 'inactive')} key={item.id}>
             <span>{item.name}</span>
             <button
               className="icon-button"
               onClick={async () => { await onToggle(item.id); await reload(); }}
-              aria-label={item.active ? 'Deactivate' : 'Activate'}
+              aria-label={item.isActive ? 'Deactivate' : 'Activate'}
             >
-              {item.active ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
+              {item.isActive ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
             </button>
           </div>
         ))}

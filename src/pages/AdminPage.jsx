@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link, useNavigate, useParams, Navigate, useLocation } from 'react-router-dom';
-import { Check, X, Loader2, Plus, ArrowLeft, Settings2, Trash2, ShieldCheck, FolderKanban, UsersRound, MessageSquareText } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Check, X, Loader2, Plus, ArrowLeft, Settings2, Trash2, ShieldCheck, FolderKanban, UsersRound, MessageSquareText, ExternalLink } from 'lucide-react';
 import * as api from '../api';
 import { cx, normalizeId, statusLabel, openSlots, initials } from '../utils';
 import { useAuth } from '../context/AuthContext';
@@ -23,6 +23,7 @@ export default function AdminPage() {
   const [newCategory, setNewCategory] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const navigate = useNavigate();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -56,17 +57,46 @@ export default function AdminPage() {
   const addSkill = async (event) => {
     event.preventDefault();
     if (!newSkill.trim()) return;
-    await api.adminAddSkill(newSkill.trim());
-    setNewSkill('');
-    await load();
+    try {
+      await api.adminAddSkill(newSkill.trim());
+      setNewSkill('');
+      await load();
+    } catch (err) {
+      setError(api.errorMessage(err));
+    }
   };
 
   const addCategory = async (event) => {
     event.preventDefault();
     if (!newCategory.trim()) return;
-    await api.adminAddCategory(newCategory.trim());
-    setNewCategory('');
-    await load();
+    try {
+      await api.adminAddCategory(newCategory.trim());
+      setNewCategory('');
+      await load();
+    } catch (err) {
+      setError(api.errorMessage(err));
+    }
+  };
+
+  const handleSuspend = async (userId) => {
+    setError('');
+    try {
+      await api.adminSuspendUser(userId);
+      await load();
+    } catch (err) {
+      setError(api.errorMessage(err));
+    }
+  };
+
+  const handleRemoveProject = async (projectId) => {
+    setError('');
+    if (!window.confirm('Are you sure you want to remove this project? This action cannot be undone.')) return;
+    try {
+      await api.adminRemoveProject(projectId);
+      await load();
+    } catch (err) {
+      setError(api.errorMessage(err));
+    }
   };
 
   return (
@@ -88,10 +118,18 @@ export default function AdminPage() {
           <div className="table-list">
             {users.map((item) => (
               <div className="table-row" key={item.id}>
-                <div><strong>{item.name}</strong><span>{item.email}</span></div>
+                <div>
+                  <Link to={`/users/${item.id}`} className="table-link"><strong>{item.name}</strong></Link>
+                  <span>{item.email}</span>
+                </div>
                 <span>{item.role}</span>
                 <StatusBadge status={item.status} small />
-                <button className="ghost danger-text" onClick={async () => { await api.adminSuspendUser(item.id); await load(); }}>Suspend</button>
+                <button
+                  className="ghost danger-text"
+                  onClick={() => handleSuspend(item.id)}
+                >
+                  {item.status === 'SUSPENDED' ? 'Unsuspend' : 'Suspend'}
+                </button>
               </div>
             ))}
           </div>
@@ -101,10 +139,11 @@ export default function AdminPage() {
           <div className="table-list">
             {projects.map((item) => (
               <div className="table-row" key={item.id}>
-                <div><strong>{item.title}</strong><span>{item.category?.name || item.domain || 'Project'}</span></div>
-                <span>{item.creator?.name || item.creatorName || 'Lead'}</span>
+                <div><strong>{item.title}</strong><span>{item.categoryName || item.domain || 'Project'}</span></div>
+                <Link to={`/users/${item.creatorId}`} className="table-link">{item.creatorName || 'Lead'}</Link>
                 <StatusBadge status={item.status} small />
-                <button className="ghost danger-text" onClick={async () => { await api.adminRemoveProject(item.id); await load(); }}>Remove</button>
+                <button className="ghost" onClick={() => navigate(`/projects/${item.id}`)}><ExternalLink size={14} /> Open</button>
+                <button className="ghost danger-text" onClick={() => handleRemoveProject(item.id)}>Remove</button>
               </div>
             ))}
           </div>

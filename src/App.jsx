@@ -28,6 +28,7 @@ export default function App() {
           <Route path="projects/:projectId/manage" element={<ProtectedRoute><ManageApplicationsPage /></ProtectedRoute>} />
           <Route path="work" element={<ProtectedRoute><WorkPage /></ProtectedRoute>} />
           <Route path="admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
     </AuthProvider>

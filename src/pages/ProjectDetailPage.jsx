@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link, useNavigate, useParams, Navigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Check, X, Loader2, Plus, ArrowLeft, Settings2, Trash2, ShieldCheck, Send, ClipboardList } from 'lucide-react';
 import * as api from '../api';
 import { cx, normalizeId, statusLabel, openSlots, initials } from '../utils';
@@ -24,6 +24,11 @@ export default function ProjectDetailPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  // Delete confirmation state
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -82,6 +87,19 @@ export default function ProjectDetailPage() {
     }
   };
 
+  const handleDeleteProject = async () => {
+    if (deleteConfirmText !== 'DELETE') return;
+    setDeleting(true);
+    setError('');
+    try {
+      await api.deleteProject(project.id);
+      navigate('/', { replace: true });
+    } catch (err) {
+      setError(api.errorMessage(err));
+      setDeleting(false);
+    }
+  };
+
   return (
     <PageFrame narrow>
       <Link className="back-link" to="/"><ArrowLeft size={16} /> Browse projects</Link>
@@ -97,6 +115,11 @@ export default function ProjectDetailPage() {
         <div className="head-actions">
           <StatusBadge status={project.status} />
           {isCreator && <Link className="secondary" to={`/projects/${project.id}/manage`}><ClipboardList size={17} /> Applications</Link>}
+          {isCreator && (
+            <button className="ghost danger-text" onClick={() => setShowDeleteModal(true)}>
+              <Trash2 size={16} /> Delete Project
+            </button>
+          )}
         </div>
       </section>
 
@@ -170,6 +193,34 @@ export default function ProjectDetailPage() {
             <button className="ghost" onClick={() => setApplyRole(null)}>Cancel</button>
             <button className="primary" disabled={busy} onClick={submitApplication}>
               {busy ? <Loader2 className="spin" size={16} /> : <Send size={16} />} Submit
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {showDeleteModal && (
+        <Modal title="Delete Project" onClose={() => { setShowDeleteModal(false); setDeleteConfirmText(''); }}>
+          <p className="muted" style={{ marginBottom: '0.75rem' }}>
+            This action is <strong>permanent</strong> and cannot be undone. All roles, applications, and team members associated with this project will be removed.
+          </p>
+          <p style={{ marginBottom: '0.75rem' }}>
+            Type <strong>DELETE</strong> below to confirm:
+          </p>
+          <input
+            className="input"
+            value={deleteConfirmText}
+            onChange={(event) => setDeleteConfirmText(event.target.value)}
+            placeholder="Type DELETE to confirm"
+            autoFocus
+          />
+          <div className="modal-actions">
+            <button className="ghost" onClick={() => { setShowDeleteModal(false); setDeleteConfirmText(''); }}>Cancel</button>
+            <button
+              className="primary danger"
+              disabled={deleteConfirmText !== 'DELETE' || deleting}
+              onClick={handleDeleteProject}
+            >
+              {deleting ? <Loader2 className="spin" size={16} /> : <Trash2 size={16} />} Delete Project
             </button>
           </div>
         </Modal>
